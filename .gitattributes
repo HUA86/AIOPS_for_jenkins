@@ -1,0 +1,9 @@
+* text=auto
+
+*.sh        text eol=lf
+*.groovy    text eol=lf
+Dockerfile  text eol=lf
+
+*.png binary
+*.jpg binary
+*.jar binary

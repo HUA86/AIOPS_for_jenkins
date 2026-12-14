@@ -1,0 +1,32 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# ---- Java / Maven ----
+target/
+*.class
+*.jar
+*.log
+
+# ---- 本地环境 ----
+.env
+*.local.yaml
+.idea/
+*.iml
+.vscode/
+
+# ---- 制品（镜像/包，不提交）----
+*.tar
+*.tar.gz
+*.tgz
+releases/
+dist/
+build/
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+*.swp

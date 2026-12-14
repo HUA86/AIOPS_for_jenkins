@@ -1,0 +1,61 @@
+replicas: 1
+
+image:
+  repository: nginx
+  tag: "1.16.0"
+  imagePullSecret: "image_pull_secret"
+
+service:
+  port: 80
+  targetPort: 80
+  type: ClusterIP
+
+nodeSelector: {}
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  request:
+    cpu: 100m
+    memory: 128Mi
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: 80
+  initialDelaySeconds: 5
+  periodSeconds: 5
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: 80
+  initialDelaySeconds: 5
+  periodSeconds: 5
+
+ingress:
+  enabled: false
+  classname: "nginx"
+  annotations: {}
+  http:
+    host: www.aliangedu.com
+    path: /
+  https:
+    enables: false
+    host: www.aliangedu.com
+    secretName: chart-aliangedu-tls
+
+envs: {}
+
+volumes: []
+# - name: foo
+#   secret:
+#     secretName: mysecret
+#     optional: false
+
+volumeMounts: []
+# - name: foo
+#   mountPath: "/etc/foo"
+#   readOnly: true
+

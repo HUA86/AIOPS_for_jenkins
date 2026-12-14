@@ -1,0 +1,213 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1624.ve973eb_34e031">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2293.v6e7193cec599"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2293.v6e7193cec599">
+      <jobProperties/>
+      <triggers/>
+      <parameters>
+        <string>Branch</string>
+        <string>Service</string>
+        <string>Replicas</string>
+        <string>Chart</string>
+        <string>Namespace</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description>测试流水线的一个demo</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <net.uaznia.lukanus.hudson.plugins.gitparameter.GitParameterDefinition plugin="git-parameter@462.463.v496a_59f698e5">
+          <name>Branch</name>
+          <description>请选择发布的分支</description>
+          <uuid>9c7c5f59-7ae7-44dd-ba42-c1f0646d97b5</uuid>
+          <type>PT_BRANCH</type>
+          <branch></branch>
+          <tagFilter>*</tagFilter>
+          <branchFilter>.*</branchFilter>
+          <sortMode>NONE</sortMode>
+          <defaultValue>dev3</defaultValue>
+          <selectedValue>NONE</selectedValue>
+          <quickFilterEnabled>false</quickFilterEnabled>
+          <listSize>5</listSize>
+          <requiredParameter>false</requiredParameter>
+        </net.uaznia.lukanus.hudson.plugins.gitparameter.GitParameterDefinition>
+        <com.cwctravel.hudson.plugins.extended__choice__parameter.ExtendedChoiceParameterDefinition plugin="extended-choice-parameter@388.ve7b_d0b_920e10">
+          <name>Service</name>
+          <description>请选择发布的微服务</description>
+          <quoteValue>false</quoteValue>
+          <saveJSONParameterToFile>false</saveJSONParameterToFile>
+          <visibleItemCount>5</visibleItemCount>
+          <type>PT_CHECKBOX</type>
+          <value>gateway-service:9999,portal-service:8080,product-service:8010,order-service:8020,stock-service:8030</value>
+          <multiSelectDelimiter>,</multiSelectDelimiter>
+        </com.cwctravel.hudson.plugins.extended__choice__parameter.ExtendedChoiceParameterDefinition>
+        <hudson.model.ChoiceParameterDefinition>
+          <name>Chart</name>
+          <description>请选择部署模版</description>
+          <choices>
+            <string>mychart-prod</string>
+          </choices>
+        </hudson.model.ChoiceParameterDefinition>
+        <hudson.model.ChoiceParameterDefinition>
+          <name>Replicas</name>
+          <description>请选择Pod副本数</description>
+          <choices>
+            <string>1</string>
+            <string>3</string>
+            <string>5</string>
+          </choices>
+        </hudson.model.ChoiceParameterDefinition>
+        <hudson.model.ChoiceParameterDefinition>
+          <name>Namespace</name>
+          <description>请选择命名空间</description>
+          <choices>
+            <string>default</string>
+            <string>ms</string>
+          </choices>
+        </hudson.model.ChoiceParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4403.4405.va_b_cdb_b_d0b_89f">
+    <script>// Uses Declarative syntax to run commands inside a container.
+pipeline {
+    agent {
+        kubernetes {
+            inheritFrom &quot;jenkins-slave&quot;
+            yaml &apos;&apos;&apos;
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: jnlp
+      image: &quot;harbor.example.com/library/jenkins-slave-jdk:2.580.3-jdk21-r3&quot;
+      imagePullPolicy: IfNotPresent
+      volumeMounts:
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
+        - name: maven-cache
+          mountPath: /root/.m2
+
+  volumes:
+    - name: docker-sock
+      hostPath:
+        path: /var/run/docker.sock
+        type: Socket
+
+    - name: maven-cache
+      hostPath:
+        path: /tmp/m2
+        type: DirectoryOrCreate
+
+&apos;&apos;&apos;   
+        }
+    }
+    parameters {
+      gitParameter branch: &apos;&apos;, branchFilter: &apos;.*&apos;, defaultValue: &apos;dev3&apos;, description: &apos;请选择发布的分支&apos;, name: &apos;Branch&apos;, quickFilterEnabled: false, selectedValue: &apos;NONE&apos;, sortMode: &apos;NONE&apos;, tagFilter: &apos;*&apos;, type: &apos;GitParameterDefinition&apos;
+      extendedChoice description: &apos;请选择发布的微服务&apos;, multiSelectDelimiter: &apos;,&apos;, name: &apos;Service&apos;, quoteValue: false, saveJSONParameterToFile: false, type: &apos;PT_CHECKBOX&apos;, value: &apos;gateway-service:9999,portal-service:8080,product-service:8010,order-service:8020,stock-service:8030&apos;, visibleItemCount: 5
+      choice choices: [&apos;mychart-prod&apos;], description: &apos;请选择部署模版&apos;, name: &apos;Chart&apos;
+      choice choices: [&apos;1&apos;,&apos;3&apos;,&apos;5&apos;], description: &apos;请选择Pod副本数&apos;, name: &apos;Replicas&apos;
+      choice choices: [&apos;default&apos;,&apos;ms&apos;], description: &apos;请选择命名空间&apos;, name: &apos;Namespace&apos;
+    }
+    environment {
+        image_registry = &quot;harbor.example.com&quot;
+        project = &apos;ms&apos;
+		chart_registry = &quot;http://harbor.example.com/chartrepo/ms&quot;
+        gateway_domain_name = &quot;gateway.wei.cn&quot;
+        portal_domain_name = &quot;portal.wei.cn&quot;
+        gitlab_credential_id = &quot;gitlab-root&quot;
+        gitlab_repo = &quot;http://gitlab.example.com:88/root/ms.git&quot;
+        harbor_credential_id = &quot;db9adefa-b8fd-4a2c-9482-26baa7e999db&quot;
+        k8s_kubeconfig_id = &quot;d0d7fdef-c757-4cb5-b1a5-d469d558864f&quot;
+        image_pull_secret = &quot;registry-pull-secret&quot;
+    }
+    stages {
+        stage(&apos;拉取代码&apos;) {
+            steps {
+                checkout scmGit(branches: [[name: &apos;$Branch&apos;]], extensions: [], userRemoteConfigs: [[credentialsId: &quot;${gitlab_credential_id}&quot;, url: &quot;${gitlab_repo}&quot;]])
+            }
+        }
+        stage(&apos;代码编译&apos;) {
+            steps {
+                sh &quot;&quot;&quot;
+                    JAVA_HOME=/usr/local/jdk1.8.0_45 mvn clean install -Dmaven.wagon.http.ssl.insecure=true -Dmaven.wagon.http.ssl.allowall=true
+                    JAVA_HOME=/usr/local/jdk1.8.0_45 mvn clean package -Dmaven.test.skip=true
+                &quot;&quot;&quot;
+            }
+        }
+        stage(&apos;构建镜像&apos;) {
+            steps {
+                withCredentials([usernamePassword(credentialsId: &quot;${harbor_credential_id}&quot;, passwordVariable: &apos;password&apos;, usernameVariable: &apos;username&apos;)]) {
+                    sh &quot;&quot;&quot;
+                        docker login -u${username} -p${password} ${image_registry} 
+                        for service in \$(echo ${Service} | sed &apos;s/,/ /g&apos;); do
+                           service_name=\${service%:*}
+                           image_name=${image_registry}/${project}/\${service_name}:${BUILD_NUMBER}
+                           cd \${service_name}
+                           if ls |grep biz &amp;&gt;/dev/null; then
+                              cd \${service_name}-biz
+                           fi
+                           docker build -t \${image_name} .
+                           docker push \${image_name} 
+                           cd ${WORKSPACE}
+                        done
+
+                    &quot;&quot;&quot;
+                }
+            }
+        }
+        stage(&apos;部署到k8s集群&apos;) {
+            steps {
+                configFileProvider([configFile(fileId: &quot;${k8s_kubeconfig_id}&quot;, targetLocation: &apos;admin.kubeconfig&apos;)]) {}
+				withCredentials([usernamePassword(credentialsId: &quot;${harbor_credential_id}&quot;, passwordVariable: &apos;password&apos;, usernameVariable: &apos;username&apos;)]) {
+				    sh &quot;&quot;&quot;
+                        docker login -u${username} -p${password} ${image_registry}
+                        chmod +x /usr/bin/helm
+                        helm repo add --username ${username} --password ${password} myrepo ${chart_registry}
+                    &quot;&quot;&quot;
+                    sh &quot;&quot;&quot;
+                        for service in \$(echo ${Service} | sed &apos;s/,/ /g&apos;); do
+                           service_name=\${service%:*}
+                           service_port=\${service#*:}
+                           image_name=${image_registry}/${project}/\${service_name}
+                           image_tag=${BUILD_NUMBER}
+                           helm repo list
+                           helm repo update
+                           helm_args=&quot;--version 0.1.0 myrepo/${params.Chart} --set image.repository=\${image_name},image.tag=\${image_tag},replicas=${params.Replicas},imagePullSecret=\&quot;${image_pull_secret}\&quot;,service.targetPort=\${service_port},livenessProbe.httpGet.port=\${service_port},livenessProbe.initialDelaySeconds=60,livenessProbe.timeoutSeconds=5,readinessProbe.httpGet.port=\${service_port},readinessProbe.initialDelaySeconds=15,readinessProbe.timeoutSeconds=5 -n ${params.Namespace} --kubeconfig=admin.kubeconfig&quot;
+                           
+                           if [ \${service_name} == &quot;gateway-service&quot; ]; then
+                             helm upgrade --install \${service_name} \${helm_args} --set ingress.enabled=true,ingress.http.host=${gateway_domain_name}
+                           elif [ \${service_name} == &quot;portal-service&quot; ]; then
+                             helm upgrade --install \${service_name} \${helm_args} --set ingress.enabled=true,ingress.http.host=${portal_domain_name}
+                           else 
+                             helm upgrade --install \${service_name} \${helm_args}
+                           fi
+                        done
+
+                    &quot;&quot;&quot;
+				}
+            }
+        }
+    }
+    post { 
+        always { 
+            echo &apos;pipeline 执行完成!&apos;
+        }
+        success {
+            echo &apos;pipeline 执行成功!&apos;
+        }
+        failure {
+            echo &apos;pipeline 执行失败!&apos;
+        }
+    }
+
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

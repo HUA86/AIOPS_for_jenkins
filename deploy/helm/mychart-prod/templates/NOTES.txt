@@ -1,0 +1,2 @@
+欢迎使用Chart!
+访问地址: {{ .Values.ingress.http.host }}

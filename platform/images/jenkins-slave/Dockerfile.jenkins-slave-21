@@ -1,0 +1,37 @@
+FROM harbor.example.com/library/jenkins-slave-jdk:1.8
+
+LABEL maintainer="wwh" \
+      org.opencontainers.image.authors="wwh"
+LABEL org.opencontainers.image.version="2.580.3-jdk21"
+
+USER root
+
+ENV JENKINS_AGENT_JAVA_HOME=/usr/local/jdk-21.0.13.1+2-jre \
+    JAVA17_HOME=/usr/lib/jvm/jdk-17.0.12-oracle-x64 \
+    JAVA8_HOME=/usr/local/jdk1.8.0_45 \
+    JAVA_HOME=/usr/lib/jvm/jdk-17.0.12-oracle-x64 \
+    PATH=/usr/local/jdk-21.0.13.1+2-jre/bin:/usr/lib/jvm/jdk-17.0.12-oracle-x64/bin:/usr/local/bin:$PATH
+
+ADD OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz /usr/local/
+
+COPY docker kubectl helm /usr/local/bin/
+COPY agent.jar /usr/share/jenkins/agent.jar
+COPY agent.jar /usr/share/jenkins/slave.jar
+COPY jenkins-slave-entrypoint /usr/bin/jenkins-slave
+COPY settings.xml /etc/maven/settings.xml
+
+RUN set -eux; \
+    chmod 0755 \
+      /usr/local/bin/docker \
+      /usr/local/bin/kubectl \
+      /usr/local/bin/helm \
+      /usr/bin/jenkins-slave; \
+    mkdir -p /home/jenkins/agent /root/.m2; \
+    chmod 0777 /home/jenkins/agent /root/.m2; \
+    java -version; \
+    mvn -version; \
+    docker --version; \
+    kubectl version --client; \
+    helm version --short
+
+ENTRYPOINT ["/usr/bin/jenkins-slave"]

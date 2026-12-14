@@ -1,0 +1,64 @@
+FROM centos:7
+
+LABEL maintainer="lizhenliang"
+
+ENV LANG=en_US.UTF-8 \
+    JAVA_HOME=/usr/local/jdk-21.0.13.1+2-jre \
+    JAVA17_HOME=/usr/java/jdk-17.0.12 \
+    JAVA8_HOME=/usr/local/jdk1.8.0_45 \
+    PATH=/usr/local/jdk-21.0.13.1+2-jre/bin:$PATH
+
+RUN set -eux; \
+    rm -f /etc/yum.repos.d/*.repo; \
+    printf '%s\n' \
+      '[base]' \
+      'name=CentOS-7.9 - Base' \
+      'baseurl=https://vault.centos.org/7.9.2009/os/$basearch/' \
+      'gpgcheck=0' \
+      'enabled=1' \
+      '' \
+      '[updates]' \
+      'name=CentOS-7.9 - Updates' \
+      'baseurl=https://vault.centos.org/7.9.2009/updates/$basearch/' \
+      'gpgcheck=0' \
+      'enabled=1' \
+      '' \
+      '[extras]' \
+      'name=CentOS-7.9 - Extras' \
+      'baseurl=https://vault.centos.org/7.9.2009/extras/$basearch/' \
+      'gpgcheck=0' \
+      'enabled=1' \
+      > /etc/yum.repos.d/CentOS-Base.repo; \
+    yum clean all; \
+    yum makecache; \
+    yum install -y \
+      ca-certificates \
+      git \
+      libtool-ltdl-devel \
+      maven \
+      procps-ng \
+      unzip \
+      which; \
+    yum clean all; \
+    rm -rf /var/cache/yum/*
+
+COPY jdk-17.0.12_linux-x64_bin.rpm /tmp/
+ADD jdk-8u45-linux-x64.tar.gz /usr/local/
+ADD OpenJDK21U-jre_x64_linux_hotspot_21.0.13.1_2.tar.gz /usr/local/
+
+RUN set -eux; \
+    rpm -ivh /tmp/jdk-17.0.12_linux-x64_bin.rpm; \
+    rm -f /tmp/jdk-17.0.12_linux-x64_bin.rpm; \
+    test -x "${JAVA_HOME}/bin/java"; \
+    java -version
+
+RUN mkdir -p /usr/share/jenkins
+
+COPY agent.jar /usr/share/jenkins/agent.jar
+COPY jenkins-slave-entrypoint /usr/bin/jenkins-slave
+COPY settings.xml /etc/maven/settings.xml
+COPY kubectl helm /usr/bin/
+
+RUN chmod 0755 /usr/bin/jenkins-slave /usr/bin/kubectl /usr/bin/helm
+
+ENTRYPOINT ["/usr/bin/jenkins-slave"]

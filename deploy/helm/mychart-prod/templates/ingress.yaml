@@ -1,0 +1,28 @@
+{{ if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  {{- if .Values.ingress.annotations }}
+  annotations: {{- toYaml .Values.ingress.annotations | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.https.enabled}}
+  tls:
+  - hosts:
+      - {{ .Values.ingress.https.host }}
+    secretName: {{ .Values.ingress.https.secretName }}
+  {{- end }}
+  ingressClassName: {{ .Values.ingress.classname }}
+  rules: 
+  - host: {{ .Values.ingress.host }}
+    http:
+      paths: 
+      - path: {{ .Values.ingress.http.path }}
+        pathType: Prefix
+        backend:
+          service:
+            name: {{ .Release.Name }}
+            port:
+              number: {{ .Values.service.port }}
+{{ end }}
